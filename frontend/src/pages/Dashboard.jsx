@@ -4,6 +4,7 @@ import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Toolti
 import StatCard from '../components/StatCard';
 import ChartCard from '../components/ChartCard';
 import ExtensionCTA from '../components/ExtensionCTA';
+import { ClockIcon, CalendarIcon, TargetIcon, CheckCircleIcon, FlameIcon, BookIcon } from '../components/Icons';
 import { analyticsAPI, sessionAPI, goalAPI } from '../services/api';
 
 const Dashboard = () => {
@@ -86,34 +87,34 @@ const Dashboard = () => {
           <StatCard
             title="Today's Study"
             value={analytics?.todayStudyTime || '0h 0m'}
-            icon="⏱️"
+            icon={<ClockIcon size={20} />}
             trend={analytics?.todayTrend}
             color="primary"
           />
           <StatCard
             title="Weekly Study"
             value={analytics?.weeklyStudyTime || '0h 0m'}
-            icon="📅"
+            icon={<CalendarIcon size={20} />}
             trend={analytics?.weeklyTrend}
             color="success"
           />
           <StatCard
             title="Sessions"
             value={analytics?.totalSessions || 0}
-            icon="🎯"
+            icon={<TargetIcon size={20} />}
             color="warning"
           />
           <StatCard
             title="Goals"
             value={`${analytics?.goalCompletionPercentage || 0}%`}
             subtitle="Completion"
-            icon="✅"
+            icon={<CheckCircleIcon size={20} />}
             color="success"
           />
           <StatCard
             title="Focus Score"
             value={`${analytics?.focusScore || 0}/100`}
-            icon="🔥"
+            icon={<FlameIcon size={20} />}
             color="primary"
           />
         </div>
@@ -211,7 +212,7 @@ const Dashboard = () => {
               {recentSessions.length > 0 ? (
                 recentSessions.map((session) => (
                   <div key={session._id} className="session-item-modern">
-                    <div className="session-icon">📚</div>
+                    <div className="session-icon"><BookIcon size={18} /></div>
                     <div className="session-info-modern">
                       <span className="session-topic-modern">{session.topic}</span>
                       {session.subtopic && (
@@ -228,7 +229,7 @@ const Dashboard = () => {
                 ))
               ) : (
                 <div className="empty-state-modern">
-                  <span className="empty-icon">📖</span>
+                  <span className="empty-icon"><BookIcon size={28} /></span>
                   <p className="empty-text">No recent sessions</p>
                   <Link to="/sessions" className="empty-action">Start Studying</Link>
                 </div>
@@ -261,7 +262,7 @@ const Dashboard = () => {
                 ))
               ) : (
                 <div className="empty-state-modern">
-                  <span className="empty-icon">🎯</span>
+                  <span className="empty-icon"><TargetIcon size={28} /></span>
                   <p className="empty-text">No active goals</p>
                   <Link to="/goals" className="empty-action">Set Goals</Link>
                 </div>

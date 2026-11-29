@@ -21,6 +21,7 @@ import NotFound from './pages/NotFound';
 const AppContent = () => {
   const { user, logout, isAuthenticated, loading } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   if (loading) {
     return (
@@ -44,11 +45,16 @@ const AppContent = () => {
         <>
           <Navbar
             user={user}
-            onLogout={logout}
             onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           />
           <div className="app-layout">
-            <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+            <Sidebar
+              isOpen={sidebarOpen}
+              isCollapsed={sidebarCollapsed}
+              onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+              onClose={() => setSidebarOpen(false)}
+              onLogout={logout}
+            />
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route

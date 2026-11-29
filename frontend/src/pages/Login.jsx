@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
+import { LogoIcon, EyeIcon, EyeOffIcon, ClockIcon, TargetIcon, SparklesIcon } from '../components/Icons';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -9,6 +10,7 @@ const Login = () => {
     password: '',
     remember: false,
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
@@ -41,38 +43,57 @@ const Login = () => {
   return (
     <div className="auth-page-modern">
       <div className="auth-left">
-        <div className="auth-brand-large">
-          <span className="brand-icon-large">🎯</span>
-          <span className="brand-text-large">FocusNexa</span>
-        </div>
-        <div className="auth-visual">
-          <div className="auth-visual-card">
-            <div className="auth-visual-stat">
-              <span className="auth-visual-number">2.5h</span>
-              <span className="auth-visual-label">Today's Study</span>
+        <div className="auth-left-inner">
+          <div className="auth-brand-large">
+            <span className="auth-logo-badge">
+              <LogoIcon size={28} />
+            </span>
+            <span className="brand-text-large">FocusNexa</span>
+          </div>
+
+          <div className="auth-hero-copy">
+            <h2>Deep work, measured clearly.</h2>
+            <p>
+              Organize study topics, track focused sessions, and turn daily effort into measurable progress.
+            </p>
+          </div>
+
+          <div className="auth-feature-list">
+            <div className="auth-feature-item">
+              <span className="auth-feature-icon"><ClockIcon size={18} /></span>
+              <div>
+                <strong>Precision Session Timer</strong>
+                <span>Log deep-work blocks and review daily trends</span>
+              </div>
             </div>
-            <div className="auth-visual-progress">
-              <div className="auth-visual-bar" style={{ width: '75%' }}></div>
+            <div className="auth-feature-item">
+              <span className="auth-feature-icon"><TargetIcon size={18} /></span>
+              <div>
+                <strong>Goal & Topic Tracking</strong>
+                <span>Break large subjects into structured milestones</span>
+              </div>
+            </div>
+            <div className="auth-feature-item">
+              <span className="auth-feature-icon"><SparklesIcon size={18} /></span>
+              <div>
+                <strong>AI Study Insights</strong>
+                <span>Personalized recommendations & study plans</span>
+              </div>
             </div>
           </div>
-          <div className="auth-visual-card">
-            <div className="auth-visual-stat">
-              <span className="auth-visual-number">85%</span>
-              <span className="auth-visual-label">Goal Progress</span>
-            </div>
-            <div className="auth-visual-progress">
-              <div className="auth-visual-bar" style={{ width: '85%' }}></div>
-            </div>
-          </div>
         </div>
-        <p className="auth-tagline">Track your progress, achieve your goals</p>
       </div>
 
       <div className="auth-right">
         <div className="auth-container-modern">
+          <div className="auth-mobile-brand">
+            <LogoIcon size={24} />
+            <span>FocusNexa</span>
+          </div>
+
           <div className="auth-header-modern">
-            <h1 className="auth-title-modern">Welcome Back</h1>
-            <p className="auth-subtitle-modern">Sign in to continue your learning journey</p>
+            <h1 className="auth-title-modern">Welcome back</h1>
+            <p className="auth-subtitle-modern">Sign in to your FocusNexa workspace</p>
           </div>
 
           <form className="auth-form-modern" onSubmit={handleSubmit}>
@@ -87,9 +108,10 @@ const Login = () => {
                 id="email"
                 name="email"
                 className="form-control-modern"
-                placeholder="Enter your email"
+                placeholder="name@example.com"
                 value={formData.email}
                 onChange={handleChange}
+                autoComplete="email"
                 required
               />
             </div>
@@ -98,16 +120,27 @@ const Login = () => {
               <label className="form-label-modern" htmlFor="password">
                 Password
               </label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                className="form-control-modern"
-                placeholder="Enter your password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-              />
+              <div className="password-input-wrap">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  name="password"
+                  className="form-control-modern password-input"
+                  placeholder="Enter your password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                </button>
+              </div>
             </div>
 
             <div className="form-options-modern">
@@ -118,7 +151,7 @@ const Login = () => {
                   checked={formData.remember}
                   onChange={handleChange}
                 />
-                <span>Remember me</span>
+                <span>Keep me signed in</span>
               </label>
             </div>
 
@@ -132,7 +165,7 @@ const Login = () => {
 
             <div className="auth-footer-modern">
               <p>
-                Don't have an account? <Link to="/register" className="auth-link-modern">Create an account</Link>
+                New to FocusNexa? <Link to="/register" className="auth-link-modern">Create an account</Link>
               </p>
             </div>
           </form>

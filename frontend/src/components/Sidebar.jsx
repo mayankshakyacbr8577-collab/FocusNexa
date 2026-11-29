@@ -1,26 +1,56 @@
 import { NavLink } from 'react-router-dom';
 import ExtensionCTA from './ExtensionCTA';
+import {
+  DashboardIcon,
+  ClockIcon,
+  BookIcon,
+  TargetIcon,
+  ChartIcon,
+  CalendarIcon,
+  SparklesIcon,
+  PlanIcon,
+  UserIcon,
+  SettingsIcon,
+  LogoutIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  LogoIcon,
+} from './Icons';
 
-const Sidebar = ({ isOpen, onClose }) => {
+const Sidebar = ({ isOpen, isCollapsed, onToggleCollapse, onClose, onLogout }) => {
   const menuItems = [
-    { path: '/dashboard', icon: '📊', label: 'Dashboard' },
-    { path: '/sessions', icon: '⏱️', label: 'Study Sessions' },
-    { path: '/topics', icon: '📚', label: 'Topics' },
-    { path: '/goals', icon: '🎯', label: 'Goals' },
-    { path: '/analytics', icon: '📈', label: 'Analytics' },
-    { path: '/weekly-report', icon: '📅', label: 'Weekly Report' },
-    { path: '/ai-insights', icon: '🤖', label: 'AI Insights' },
-    { path: '/study-plan', icon: '📋', label: 'Smart Study Plan' },
-    { path: '/profile', icon: '👤', label: 'Profile' },
-    { path: '/settings', icon: '⚙️', label: 'Settings' },
+    { path: '/dashboard', icon: <DashboardIcon size={18} />, label: 'Dashboard' },
+    { path: '/sessions', icon: <ClockIcon size={18} />, label: 'Study Sessions' },
+    { path: '/topics', icon: <BookIcon size={18} />, label: 'Topics' },
+    { path: '/goals', icon: <TargetIcon size={18} />, label: 'Goals' },
+    { path: '/analytics', icon: <ChartIcon size={18} />, label: 'Analytics' },
+    { path: '/weekly-report', icon: <CalendarIcon size={18} />, label: 'Weekly Report' },
+    { path: '/ai-insights', icon: <SparklesIcon size={18} />, label: 'AI Insights' },
+    { path: '/study-plan', icon: <PlanIcon size={18} />, label: 'Smart Study Plan' },
+    { path: '/profile', icon: <UserIcon size={18} />, label: 'Profile' },
+    { path: '/settings', icon: <SettingsIcon size={18} />, label: 'Settings' },
   ];
 
   return (
     <>
       <div className={`sidebar-overlay ${isOpen ? 'open' : ''}`} onClick={onClose} />
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+      <aside className={`sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-header">
-          <span className="sidebar-brand">🎯 FocusNexa</span>
+          <div className="sidebar-brand">
+            <span className="sidebar-logo-mark">
+              <LogoIcon size={20} />
+            </span>
+            {!isCollapsed && <span className="sidebar-brand-text">FocusNexa</span>}
+          </div>
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={onToggleCollapse}
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? <ChevronRightIcon size={16} /> : <ChevronLeftIcon size={16} />}
+          </button>
         </div>
 
         <nav className="sidebar-nav">
@@ -33,9 +63,10 @@ const Sidebar = ({ isOpen, onClose }) => {
                     `sidebar-link ${isActive ? 'active' : ''}`
                   }
                   onClick={onClose}
+                  title={isCollapsed ? item.label : undefined}
                 >
                   <span className="sidebar-icon">{item.icon}</span>
-                  <span className="sidebar-label">{item.label}</span>
+                  {!isCollapsed && <span className="sidebar-label">{item.label}</span>}
                 </NavLink>
               </li>
             ))}
@@ -43,7 +74,16 @@ const Sidebar = ({ isOpen, onClose }) => {
         </nav>
 
         <div className="sidebar-footer">
-          <ExtensionCTA variant="sidebar" />
+          <ExtensionCTA variant="sidebar" compact={isCollapsed} />
+          <button
+            type="button"
+            className="sidebar-logout-btn"
+            onClick={onLogout}
+            title={isCollapsed ? 'Logout' : undefined}
+          >
+            <span className="sidebar-icon"><LogoutIcon size={18} /></span>
+            {!isCollapsed && <span className="sidebar-label">Logout</span>}
+          </button>
         </div>
       </aside>
     </>

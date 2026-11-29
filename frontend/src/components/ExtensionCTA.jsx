@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { PuzzleIcon } from './Icons';
 
-const ExtensionCTA = ({ variant = 'card' }) => {
+const ExtensionCTA = ({ variant = 'card', compact = false }) => {
   const [showModal, setShowModal] = useState(false);
 
   const openDownloadModal = () => setShowModal(true);
@@ -14,7 +15,7 @@ const ExtensionCTA = ({ variant = 'card' }) => {
         <div className="extension-modal" onClick={(e) => e.stopPropagation()}>
           <div className="extension-modal-header">
             <div className="extension-modal-title-wrap">
-              <span className="extension-cta-icon">🧩</span>
+              <span className="extension-icon-badge"><PuzzleIcon size={22} /></span>
               <div>
                 <h3>FocusNexa Chrome Extension</h3>
                 <span className="extension-cta-badge extension-badge-ready">Chrome Web Extension</span>
@@ -37,9 +38,9 @@ const ExtensionCTA = ({ variant = 'card' }) => {
           <div className="extension-modal-steps">
             <h4>What's included:</h4>
             <ul>
-              <li>🚫 Automatic distraction blocker during active study mode</li>
-              <li>⏱️ One-click Study Timer synced with your FocusNexa account</li>
-              <li>📊 Real-time focus & browser activity tracking</li>
+              <li>Automatic distraction blocker during active study mode</li>
+              <li>One-click Study Timer synced with your FocusNexa account</li>
+              <li>Real-time focus & browser activity tracking</li>
             </ul>
           </div>
 
@@ -62,7 +63,7 @@ const ExtensionCTA = ({ variant = 'card' }) => {
       <>
         <div className="extension-cta-banner">
           <div className="extension-cta-banner-left">
-            <div className="extension-cta-banner-icon">🧩</div>
+            <div className="extension-icon-badge"><PuzzleIcon size={22} /></div>
             <div>
               <div className="extension-cta-banner-title">
                 FocusNexa Chrome Extension
@@ -92,12 +93,19 @@ const ExtensionCTA = ({ variant = 'card' }) => {
   if (variant === 'sidebar') {
     return (
       <>
-        <button type="button" className="extension-cta-sidebar" onClick={openDownloadModal}>
-          <div className="extension-cta-icon">🧩</div>
-          <div className="extension-cta-content">
-            <div className="extension-cta-title">Chrome Extension</div>
-            <div className="extension-cta-badge extension-badge-ready">Download</div>
-          </div>
+        <button
+          type="button"
+          className={`extension-cta-sidebar ${compact ? 'compact' : ''}`}
+          onClick={openDownloadModal}
+          title={compact ? 'Chrome Extension' : undefined}
+        >
+          <div className="extension-cta-icon"><PuzzleIcon size={18} /></div>
+          {!compact && (
+            <div className="extension-cta-content">
+              <div className="extension-cta-title">Chrome Extension</div>
+              <div className="extension-cta-badge extension-badge-ready">Download</div>
+            </div>
+          )}
         </button>
         {renderModal()}
       </>
@@ -108,7 +116,7 @@ const ExtensionCTA = ({ variant = 'card' }) => {
     return (
       <>
         <div className="extension-cta-inline">
-          <div className="extension-cta-inline-icon">🧩</div>
+          <div className="extension-icon-badge"><PuzzleIcon size={20} /></div>
           <div className="extension-cta-inline-content">
             <h4 className="extension-cta-inline-title">FocusNexa Chrome Extension</h4>
             <p className="extension-cta-inline-text">
@@ -133,27 +141,13 @@ const ExtensionCTA = ({ variant = 'card' }) => {
     <>
       <div className="extension-cta-card">
         <div className="extension-cta-header">
-          <div className="extension-cta-icon">🧩</div>
+          <div className="extension-icon-badge"><PuzzleIcon size={20} /></div>
           <div className="extension-cta-badge extension-badge-ready">Chrome Extension</div>
         </div>
         <h3 className="extension-cta-title">FocusNexa Chrome Extension</h3>
         <p className="extension-cta-description">
           Block distracting websites and stay focused while browsing. Track your browser activity and get productivity insights.
         </p>
-        <div className="extension-cta-features">
-          <div className="extension-cta-feature">
-            <span className="extension-cta-feature-icon">🚫</span>
-            <span>Block distractions</span>
-          </div>
-          <div className="extension-cta-feature">
-            <span className="extension-cta-feature-icon">📊</span>
-            <span>Track activity</span>
-          </div>
-          <div className="extension-cta-feature">
-            <span className="extension-cta-feature-icon">🎯</span>
-            <span>Boost focus</span>
-          </div>
-        </div>
         <button
           type="button"
           className="btn btn-primary btn-sm"
