@@ -10,7 +10,7 @@ const StatCard = ({ title, value, subtitle, icon, trend, color = 'primary' }) =>
     <div className={`stat-card ${colorClasses[color] || colorClasses.primary}`}>
       <div className="stat-header">
         <span className="stat-icon">{icon}</span>
-        {trend && (
+        {trend !== undefined && trend !== null && (
           <span className={`stat-trend ${trend >= 0 ? 'positive' : 'negative'}`}>
             {trend >= 0 ? '↑' : '↓'} {Math.abs(trend)}%
           </span>

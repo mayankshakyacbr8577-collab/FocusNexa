@@ -68,7 +68,7 @@ const Goals = () => {
         title: goal.title,
         target: goal.target,
         progress: goal.progress,
-        deadline: goal.deadline || '',
+        deadline: goal.deadline ? goal.deadline.split('T')[0] : '',
       });
       setShowForm(true);
     }

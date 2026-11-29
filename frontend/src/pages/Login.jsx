@@ -31,8 +31,8 @@ const Login = () => {
       const response = await authAPI.login(formData.email, formData.password);
       login(response, response.token);
       navigate('/dashboard');
-    } catch {
-      setError('Invalid email or password');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid email or password');
     } finally {
       setLoading(false);
     }
@@ -120,9 +120,6 @@ const Login = () => {
                 />
                 <span>Remember me</span>
               </label>
-              <Link to="/forgot-password" className="forgot-link">
-                Forgot password?
-              </Link>
             </div>
 
             <button type="submit" className="btn btn-primary-modern btn-block-modern" disabled={loading}>
@@ -135,7 +132,7 @@ const Login = () => {
 
             <div className="auth-footer-modern">
               <p>
-                Don't have an account? <Link to="/register" className="auth-link-modern">Sign up free</Link>
+                Don't have an account? <Link to="/register" className="auth-link-modern">Create an account</Link>
               </p>
             </div>
           </form>

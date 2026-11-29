@@ -96,8 +96,8 @@ const Profile = () => {
                     type="email"
                     className="form-control"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    required
+                    disabled
+                    title="Email cannot be changed"
                   />
                 </div>
 
@@ -118,7 +118,7 @@ const Profile = () => {
                     type="number"
                     className="form-control"
                     value={formData.preferredDuration}
-                    onChange={(e) => setFormData({ ...formData, preferredDuration: parseInt(e.target.value) })}
+                    onChange={(e) => setFormData({ ...formData, preferredDuration: parseInt(e.target.value, 10) || 60 })}
                     min="15"
                     max="180"
                   />

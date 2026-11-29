@@ -156,7 +156,7 @@ export const getAnalytics = async (req, res) => {
       todayStudyMinutes,
       todayTrend,
       weeklyStudyTime,
-      weeklyStudyMinutes,
+      weeklyStudyMinutes: thisWeekMinutes,
       weeklyTrend,
       averageDailyStudyTime: parseFloat(averageDailyStudyTime),
       totalSessions,

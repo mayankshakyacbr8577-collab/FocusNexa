@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { Link, useNavigate } from 'react-router-dom';
+import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import StatCard from '../components/StatCard';
 import ChartCard from '../components/ChartCard';
 import ExtensionCTA from '../components/ExtensionCTA';
 import { analyticsAPI, sessionAPI, goalAPI } from '../services/api';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [analytics, setAnalytics] = useState(null);
   const [recentSessions, setRecentSessions] = useState([]);
   const [todayGoals, setTodayGoals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -27,8 +29,11 @@ const Dashboard = () => {
           setRecentSessions(sessionsData.slice(0, 5));
           setTodayGoals(goalsData.filter((g) => !g.completed).slice(0, 3));
         }
-      } catch (error) {
-        console.error('Error loading dashboard data:', error);
+      } catch (err) {
+        console.error('Error loading dashboard data:', err);
+        if (isMounted) {
+          setError('Unable to load some dashboard data. Please try refreshing.');
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -67,9 +72,15 @@ const Dashboard = () => {
             <p className="page-subtitle-modern">Welcome back! Here's your study overview.</p>
           </div>
           <div className="page-actions">
-            <button className="btn btn-primary">Quick Start</button>
+            <button className="btn btn-primary" onClick={() => navigate('/sessions')}>
+              Quick Start Session
+            </button>
           </div>
         </div>
+
+        {error && <div className="alert alert-error mb-lg">{error}</div>}
+
+        <ExtensionCTA variant="banner" />
 
         <div className="dashboard-stats-modern">
           <StatCard
@@ -90,7 +101,6 @@ const Dashboard = () => {
             title="Sessions"
             value={analytics?.totalSessions || 0}
             icon="🎯"
-            trend={15}
             color="warning"
           />
           <StatCard
@@ -103,8 +113,7 @@ const Dashboard = () => {
           <StatCard
             title="Focus Score"
             value={`${analytics?.focusScore || 0}/100`}
-            icon="🎯"
-            trend={5}
+            icon="🔥"
             color="primary"
           />
         </div>

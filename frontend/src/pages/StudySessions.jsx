@@ -60,7 +60,7 @@ const StudySessions = () => {
   };
 
   const handleSessionComplete = async (elapsedSeconds) => {
-    const duration = Math.floor(elapsedSeconds / 60);
+    const duration = elapsedSeconds > 0 ? Math.max(1, Math.round(elapsedSeconds / 60)) : 0;
     const sessionData = {
       topic: newSession.topic,
       subtopic: newSession.subtopic,
