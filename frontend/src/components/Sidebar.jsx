@@ -1,5 +1,4 @@
-import { NavLink } from 'react-router-dom';
-import ExtensionCTA from './ExtensionCTA';
+import { NavLink, Link } from 'react-router-dom';
 import {
   DashboardIcon,
   ClockIcon,
@@ -17,20 +16,40 @@ import {
   LogoIcon,
 } from './Icons';
 
-const Sidebar = ({ isOpen, isCollapsed, onToggleCollapse, onClose, onLogout }) => {
-  const menuItems = [
-    { path: '/dashboard', icon: <DashboardIcon size={18} />, label: 'Dashboard' },
-    { path: '/sessions', icon: <ClockIcon size={18} />, label: 'Study Sessions' },
-    { path: '/topics', icon: <BookIcon size={18} />, label: 'Topics' },
-    { path: '/goals', icon: <TargetIcon size={18} />, label: 'Goals' },
-    { path: '/analytics', icon: <ChartIcon size={18} />, label: 'Analytics' },
-    { path: '/weekly-report', icon: <CalendarIcon size={18} />, label: 'Weekly Report' },
-    { path: '/ai-insights', icon: <SparklesIcon size={18} />, label: 'AI Insights' },
-    { path: '/study-plan', icon: <PlanIcon size={18} />, label: 'Smart Study Plan' },
-    { path: '/profile', icon: <UserIcon size={18} />, label: 'Profile' },
-    { path: '/settings', icon: <SettingsIcon size={18} />, label: 'Settings' },
-  ];
+const NAV_SECTIONS = [
+  {
+    label: 'Overview',
+    items: [
+      { path: '/dashboard', icon: <DashboardIcon size={18} />, label: 'Dashboard' },
+      { path: '/sessions', icon: <ClockIcon size={18} />, label: 'Study Sessions' },
+    ],
+  },
+  {
+    label: 'Workspace',
+    items: [
+      { path: '/topics', icon: <BookIcon size={18} />, label: 'Topics' },
+      { path: '/goals', icon: <TargetIcon size={18} />, label: 'Goals' },
+    ],
+  },
+  {
+    label: 'Insights',
+    items: [
+      { path: '/analytics', icon: <ChartIcon size={18} />, label: 'Analytics' },
+      { path: '/weekly-report', icon: <CalendarIcon size={18} />, label: 'Weekly Report' },
+      { path: '/ai-insights', icon: <SparklesIcon size={18} />, label: 'AI Insights' },
+      { path: '/study-plan', icon: <PlanIcon size={18} />, label: 'Smart Study Plan' },
+    ],
+  },
+  {
+    label: 'Account',
+    items: [
+      { path: '/profile', icon: <UserIcon size={18} />, label: 'Profile' },
+      { path: '/settings', icon: <SettingsIcon size={18} />, label: 'Settings' },
+    ],
+  },
+];
 
+const Sidebar = ({ isOpen, isCollapsed, onToggleCollapse, onClose, onLogout, user }) => {
   return (
     <>
       <div className={`sidebar-overlay ${isOpen ? 'open' : ''}`} onClick={onClose} />
@@ -54,27 +73,44 @@ const Sidebar = ({ isOpen, isCollapsed, onToggleCollapse, onClose, onLogout }) =
         </div>
 
         <nav className="sidebar-nav">
-          <ul className="sidebar-menu">
-            {menuItems.map((item) => (
-              <li key={item.path} className="sidebar-item">
-                <NavLink
-                  to={item.path}
-                  className={({ isActive }) =>
-                    `sidebar-link ${isActive ? 'active' : ''}`
-                  }
-                  onClick={onClose}
-                  title={isCollapsed ? item.label : undefined}
-                >
-                  <span className="sidebar-icon">{item.icon}</span>
-                  {!isCollapsed && <span className="sidebar-label">{item.label}</span>}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.label} className="sidebar-section">
+              <div className="sidebar-section-label" aria-hidden={isCollapsed || undefined}>
+                {section.label}
+              </div>
+              <ul className="sidebar-menu">
+                {section.items.map((item) => (
+                  <li key={item.path} className="sidebar-item">
+                    <NavLink
+                      to={item.path}
+                      className={({ isActive }) =>
+                        `sidebar-link ${isActive ? 'active' : ''}`
+                      }
+                      onClick={onClose}
+                      title={isCollapsed ? item.label : undefined}
+                    >
+                      <span className="sidebar-icon">{item.icon}</span>
+                      {!isCollapsed && <span className="sidebar-label">{item.label}</span>}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
 
         <div className="sidebar-footer">
-          <ExtensionCTA variant="sidebar" compact={isCollapsed} />
+          {!isCollapsed && user && (
+            <Link to="/profile" className="sidebar-user-card" onClick={onClose}>
+              <div className="sidebar-user-avatar">
+                {user?.name?.charAt(0).toUpperCase() || 'U'}
+              </div>
+              <div className="sidebar-user-meta">
+                <span className="sidebar-user-name">{user?.name || 'User'}</span>
+                <span className="sidebar-user-plan">Free plan</span>
+              </div>
+            </Link>
+          )}
           <button
             type="button"
             className="sidebar-logout-btn"

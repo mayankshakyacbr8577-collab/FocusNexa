@@ -1,11 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
 
+const RING_SIZE = 220;
+const RING_STROKE = 10;
+const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 const StudyTimer = ({ onComplete, initialDuration = 60 }) => {
   const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [timeLeft, setTimeLeft] = useState(initialDuration * 60);
   const [elapsed, setElapsed] = useState(0);
   const intervalRef = useRef(null);
+
+  const totalSeconds = initialDuration * 60;
+  const progress = totalSeconds > 0 ? Math.min(elapsed / totalSeconds, 1) : 0;
+  const isFocusMode = isRunning && !isPaused;
 
   useEffect(() => {
     if (isRunning && !isPaused) {
@@ -62,14 +71,38 @@ const StudyTimer = ({ onComplete, initialDuration = 60 }) => {
   };
 
   return (
-    <div className="study-timer">
+    <div className={`study-timer ${isFocusMode ? 'focus-mode' : ''}`}>
       <div className="timer-display">
-        <div className="timer-value">{formatTime(elapsed)}</div>
-        {timeLeft > 0 && (
-          <div className="timer-remaining">
-            Remaining: {formatTime(timeLeft)}
+        <div className="timer-ring-wrap">
+          <svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} aria-hidden="true">
+            <circle
+              className="timer-ring-track"
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth={RING_STROKE}
+            />
+            <circle
+              className="timer-ring-progress"
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth={RING_STROKE}
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress)}
+            />
+          </svg>
+          <div className="timer-ring-center">
+            <div className="timer-value tnum">{formatTime(elapsed)}</div>
+            {timeLeft > 0 && (
+              <div className="timer-remaining tnum">
+                {formatTime(timeLeft)} left
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       <div className="timer-controls">

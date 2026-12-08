@@ -1,163 +1,196 @@
 # FocusNexa - Project Guide
 
 ## Project Overview
-FocusNexa is an AI-powered study platform with a MERN stack (MongoDB, Express, React, Node.js) architecture.
+FocusNexa is an AI-powered study platform with a MERN stack (MongoDB, Express, React, Node.js) architecture. It provides study session tracking, topics/goals management, analytics, weekly reports, and AI-generated insights/study plans via Google Gemini (with mock-data fallback when no API key is configured).
+
+There is also an `SRS.md` (requirements) and `STATUS.md` (progress tracker) in the repo root — check `STATUS.md` for current feature status.
 
 ## Project Structure
-- `backend/` - Express.js API server
-- `frontend/` - React + Vite frontend application
-- `frontend/src/` - React source code
-- `frontend/src/pages/` - Page components
-- `frontend/src/components/` - Reusable components
-- `frontend/src/services/` - API service layer
-- `frontend/src/context/` - React context providers
+```
+FocusNexa/
+├── backend/                  # Express.js API server (ES modules, "type": "module")
+│   ├── config/db.js          # MongoDB connection
+│   ├── controllers/          # auth, session, topic, goal, analytics, weeklyReport, ai, user
+│   ├── middleware/           # authMiddleware.js (protect), errorMiddleware.js
+│   ├── models/               # User, StudySession, Topic, Goal, WeeklyReport
+│   ├── routes/               # one file per resource
+│   ├── services/             # emailService.js (nodemailer password-reset emails)
+│   └── utils/generateToken.js
+├── frontend/                 # React 19 + Vite app
+│   └── src/
+│       ├── pages/            # Landing, Login, Register, ForgotPassword, ResetPassword,
+│       │                     # Dashboard, StudySessions, Topics, Goals, Analytics,
+│       │                     # WeeklyReport, AIInsights, StudyPlan, Profile,
+│       │                     # Settings, NotFound
+│       ├── components/       # Navbar, Sidebar, StudyTimer, cards, charts, etc.
+│       ├── context/          # AuthContext.jsx
+│       ├── hooks/            # useTimer.js
+│       └── services/api.js   # axios instance + grouped API functions
+└── package.json              # workspace root with convenience scripts
+```
 
 ## Setup & Configuration
 
 ### Environment Variables
 
-**Backend (.env):**
+**Backend (`backend/.env`)** — see `backend/.env.example`:
 ```
 PORT=5000
 NODE_ENV=development
 MONGODB_URI=mongodb://localhost:27017/focusnexa
 JWT_SECRET=focusnexa_super_secret_jwt_key_2024_change_in_production
 JWT_EXPIRE=7d
-GEMINI_API_KEY=
+GEMINI_API_KEY=          # optional — AI falls back to mock data if empty
+GEMINI_MODEL=gemini-1.5-flash   # optional, defaults to gemini-1.5-flash
 CORS_ORIGIN=http://localhost:5173
+
+# Password reset email (SMTP). If unset in development, reset links are
+# printed to the backend console instead of being emailed.
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+EMAIL_FROM=FocusNexa <no-reply@focusnexa.app>
+CLIENT_URL=http://localhost:5173   # used to build /reset-password/<token> links
 ```
 
-**Frontend (.env):**
+**Frontend (`frontend/.env`):**
 ```
-VITE_API_URL=/api
+VITE_API_URL=/api        # falls back to http://localhost:5000/api if unset
 ```
 
 ### Running the Application
 
-**Start Backend:**
+From the repo root (recommended — root `package.json` has convenience scripts):
 ```bash
-cd backend
-npm run dev  # Uses nodemon for hot reload
-# or
-npm start   # Production mode
+npm run dev:backend     # nodemon server.js on port 5000
+npm run dev:frontend    # Vite dev server on port 5173
+npm run build:frontend  # production build
+npm run lint:frontend   # eslint
 ```
 
-**Start Frontend:**
+Or run directly:
 ```bash
-cd frontend
-npm run dev  # Vite dev server on port 5173
+cd backend && npm run dev     # nodemon; npm start for plain node
+cd frontend && npm run dev    # Vite; npm run preview for built app
 ```
 
-**MongoDB:**
-- Must be running locally on `mongodb://localhost:27017`
-- Database name: `focusnexa`
+**MongoDB:** must be running locally at `mongodb://localhost:27017`, database name `focusnexa`.
 
 ## Key Features
 
 ### Authentication
-- User registration and login
-- JWT token-based authentication
-- Protected routes with middleware
-- Token stored in localStorage as `focusnexa_token`
+- Register/login with JWT (signed via `backend/utils/generateToken.js`)
+- `protect` middleware guards all resource routes
+- Token stored in `localStorage` as `focusnexa_token`; user object as `focusnexa_user`
+- `frontend/src/services/api.js` axios interceptors attach the Bearer token and redirect to `/login` on 401
+- Auth state via `frontend/src/context/AuthContext.jsx`
 
-### API Endpoints
+### API Endpoints (all under `/api`, all protected except auth)
 
-**Auth:**
+**Auth** (`authRoutes.js`):
 - POST `/api/auth/register` - Register new user
 - POST `/api/auth/login` - Login user
-- GET `/api/auth/me` - Get current user profile (protected)
+- POST `/api/auth/forgot-password` - Request a password-reset email (rate-limited 5/15min; always returns a generic message)
+- PUT `/api/auth/reset-password/:token` - Set a new password with a reset token (rate-limited; token expires in 15 min)
+- GET `/api/auth/me` - Current user profile (protected)
 
-**Sessions:**
-- GET `/api/sessions` - Get all sessions
-- POST `/api/sessions` - Create session
-- PUT `/api/sessions/:id` - Update session
-- DELETE `/api/sessions/:id` - Delete session
+**Sessions** (`sessionRoutes.js`):
+- GET/POST `/api/sessions` - List / create study sessions
+- PUT/DELETE `/api/sessions/:id` - Update / delete
 
-**Topics:**
-- GET `/api/topics` - Get all topics
-- POST `/api/topics` - Create topic
-- PUT `/api/topics/:id` - Update topic
-- DELETE `/api/topics/:id` - Delete topic
+**Topics** (`topicRoutes.js`):
+- GET/POST `/api/topics` - List / create topics
+- PUT/DELETE `/api/topics/:id` - Update / delete
 
-**Goals:**
-- GET `/api/goals` - Get all goals
-- POST `/api/goals` - Create goal
-- PUT `/api/goals/:id` - Update goal
-- DELETE `/api/goals/:id` - Delete goal
+**Goals** (`goalRoutes.js`):
+- GET/POST `/api/goals` - List / create goals
+- PUT/DELETE `/api/goals/:id` - Update / delete
 
-**Analytics:**
-- GET `/api/analytics` - Get analytics data
+**Analytics** (`analyticsRoutes.js`):
+- GET `/api/analytics` - Aggregated study analytics
 
-**AI:**
-- GET `/api/ai/insights` - Get AI insights
-- POST `/api/ai/study-plan` - Generate study plan
+**Weekly Report** (`weeklyReportRoutes.js`):
+- GET `/api/weekly-report` - Weekly summary (study time, sessions, goals completed, focus score)
 
-**Users:**
+**AI** (`aiRoutes.js`):
+- GET `/api/ai/insights` - AI-generated insights (Gemini; mock fallback)
+- POST `/api/ai/study-plan` - Generate personalized study plan (Gemini; mock fallback)
+
+**Users** (`userRoutes.js`):
 - PUT `/api/users/profile` - Update user profile
+
+**Health:**
+- GET `/api/health` - `{ message: 'Server is running' }`
+
+### Frontend Pages & Routing (`frontend/src/App.jsx`)
+- Public: `/` (landing), `/login`, `/register`, `/forgot-password`, `/reset-password/:token`
+- Authenticated users visiting public auth routes are redirected to `/dashboard`
+- Protected (wrapped in `ProtectedRoute` + `Sidebar`/`Navbar` layout):
+  `/dashboard`, `/sessions`, `/topics`, `/goals`, `/analytics`, `/weekly-report`, `/ai-insights`, `/study-plan`, `/profile`, `/settings`
+- Guests hitting a protected path are redirected to `/login` with a `from` return path
+- `*` → `NotFound` (standalone for guests, inside layout when authenticated)
+
+### Frontend API Layer (`frontend/src/services/api.js`)
+Grouped exports: `authAPI`, `sessionAPI`, `topicAPI`, `goalAPI`, `analyticsAPI`, `weeklyReportAPI`, `aiAPI`, `userAPI`.
 
 ## Frontend Configuration
 
-### Vite Config
-- Dev server port: 5173
-- Proxy configured to forward `/api` requests to `http://localhost:5000`
-- React plugin with Babel for React Compiler
+### Vite Config (`frontend/vite.config.js`)
+- Dev server port: **5173**, `host: true`
+- Proxy: `/api` → `http://localhost:5000` (changeOrigin)
+- Plugins: `@vitejs/plugin-react` + `@rolldown/plugin-babel` with `reactCompilerPreset()` (React Compiler)
 
 ### Styling
-- Design system with CSS custom properties
-- Located in `frontend/src/index.css` (global styles)
-- Page-specific styles in `frontend/src/pages/pages.css`
-- Component styles in `frontend/src/components/components.css`
+- Global design system with CSS custom properties: `frontend/src/index.css`
+- Page styles: `frontend/src/pages/pages.css`, `frontend/src/pages/landing.css`
+- Component styles: `frontend/src/components/components.css`
 
-### Recent UI Updates
-- Modern login page with split-screen layout (gradient left panel, clean form right panel)
-- Enhanced dashboard with area charts, rounded bar corners, and hover effects
-- Improved card styling with shadows and animations
-- Better empty states with call-to-action buttons
-- Responsive design for mobile devices
+## Database Models (Mongoose)
 
-## Database Models
+### User (`models/User.js`)
+- name, email (unique, lowercase), password (bcrypt-hashed via pre-save hook, `select: false`)
+- avatar, learningGoals, preferredDuration (default 60), preferredTopics `[String]`
+- `resetPasswordToken` / `resetPasswordExpire` (`select: false`) — stores only the SHA-256 hash of the raw token
+- `matchPassword()` and `getResetPasswordToken()` methods; timestamps
 
-### User
-- name, email, password (hashed with bcrypt)
-- avatar, learningGoals, preferredDuration, preferredTopics
-- Timestamps
+### StudySession (`models/StudySession.js`)
+- user (ref User), topic, subtopic, duration (minutes), date, goal
+- completed (default true); timestamps
 
-### Session
-- user (reference), topic, subtopic, duration
-- completed, date, notes
-- Timestamps
+### Topic (`models/Topic.js`)
+- user (ref User), name, subtopics `[String]`, totalTime (default 0)
+- timestamps — note: **no color/icon fields**
 
-### Topic
-- user (reference), name, description
-- color, icon
-- Timestamps
+### Goal (`models/Goal.js`)
+- user (ref User), title, target, progress (default 0), completed (default false), deadline
+- timestamps
 
-### Goal
-- user (reference), title, target, progress
-- deadline, completed
-- Timestamps
+### WeeklyReport (`models/WeeklyReport.js`)
+- user (ref User), weekStart, weekEnd
+- studyTime, sessions, goalsCompleted, focusScore (all default 0)
+- timestamps
 
 ## Common Issues & Solutions
 
 ### Frontend-Backend Connection
-- Ensure both servers are running (backend on 5000, frontend on 5173)
-- Vite proxy configured in `vite.config.js` forwards `/api` to backend
-- CORS configured in backend for `http://localhost:5173`
-- Frontend `.env` should have `VITE_API_URL=/api` (uses proxy)
+- Both servers must run (backend :5000, frontend :5173)
+- Vite proxy forwards `/api` → backend; CORS allows `http://localhost:5173` (credentials enabled)
+- If `VITE_API_URL` is set to an absolute URL, requests bypass the proxy — prefer `/api`
 
 ### MongoDB Connection
-- Ensure MongoDB service is running (`mongod` process)
-- Check connection string in backend `.env`
-- Database: `focusnexa` on localhost:27017
+- Ensure `mongod` is running locally; check `MONGODB_URI` in `backend/.env`
 
 ### Port Conflicts
-- If port 5173 is in use, kill the process or restart
-- On Windows: `taskkill //F //PID <process_id>`
-- Backend uses port 5000
+- Windows: `taskkill //F //PID <process_id>` or `netstat -ano | findstr :5173`
+- Backend port via `PORT` env (default 5000), frontend via `vite.config.js` (5173)
+
+### AI Features Returning Mock Data
+- Expected when `GEMINI_API_KEY` is empty or the Gemini call fails — controllers log and return mock responses
+- Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in `backend/.env` for real AI output
 
 ## Verification Steps
 
-### Test API Connection
 ```bash
 # Health check
 curl http://localhost:5000/api/health
@@ -166,62 +199,51 @@ curl http://localhost:5000/api/health
 curl -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"test123"}'
+
+# Lint frontend
+npm run lint:frontend
 ```
 
-### Test Frontend
-- Navigate to `http://localhost:5173`
-- Try login with existing credentials
-- Check browser console for errors
-- Verify API calls through proxy work
+Manual: open `http://localhost:5173`, register/login, verify dashboard loads and API calls succeed (check browser Network tab).
 
 ## Development Notes
 
 ### Code Style
-- ES6+ JavaScript features
-- React functional components with hooks
-- Async/await for API calls
-- Consistent error handling
+- Backend: ES modules (`"type": "module"`), Express 4, async/await, centralized error handler
+- Frontend: React 19 functional components + hooks, React Compiler enabled via Babel
+- Axios service layer with interceptors; JWT in localStorage
 
-### Testing Commands
-Currently no test infrastructure configured. Tests should be added for:
-- API endpoints
-- Component rendering
-- User authentication flow
+### Testing
+- No test infrastructure configured (`npm test` in backend is a placeholder)
+- Lint is the only automated check: `npm run lint:frontend`
 
-### Build Commands
+### Build
 ```bash
-# Frontend build
-cd frontend
-npm run build
-
-# Backend (no build step, uses ES modules directly)
+cd frontend && npm run build   # outputs to frontend/dist
+# Backend: no build step — plain Node ESM
 ```
 
 ## Dependencies
 
-### Backend
+### Backend (`backend/package.json`)
 - express, cors, dotenv
 - mongoose (MongoDB ODM)
-- jsonwebtoken (JWT auth)
-- bcryptjs (password hashing)
-- @google/generative-ai (Google Gemini AI)
+- jsonwebtoken, bcryptjs (auth)
+- nodemailer + express-rate-limit (password reset)
+- @google/generative-ai (Gemini)
 - nodemon (dev)
 
-### Frontend
-- react, react-dom, react-router-dom
-- axios (HTTP client)
-- recharts (charting library)
-- vite (build tool)
-- @vitejs/plugin-react
-- babel-plugin-react-compiler
+### Frontend (`frontend/package.json`)
+- react 19, react-dom, react-router-dom 7, axios, recharts
+- vite 8, @vitejs/plugin-react, @rolldown/plugin-babel, babel-plugin-react-compiler
+- eslint + react-hooks/react-refresh plugins
 
 ## Deployment Considerations
 
 ### Before Production
-- Change JWT_SECRET in backend .env
-- Configure MongoDB connection string for production
-- Set NODE_ENV=production
-- Update CORS_ORIGIN to production domain
-- Build frontend with `npm run build`
-- Use a process manager like PM2 for backend
-- Configure reverse proxy (nginx) for production
+- Change `JWT_SECRET`; set `NODE_ENV=production`
+- Use production `MONGODB_URI` and `CORS_ORIGIN`
+- Set `GEMINI_API_KEY`/`GEMINI_MODEL` for real AI features
+- `cd frontend && npm run build`; serve `dist/` via nginx/static host
+- Point `VITE_API_URL` appropriately (or keep `/api` and reverse-proxy to backend)
+- Run backend under a process manager (PM2/systemd)

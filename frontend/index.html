@@ -4,7 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>FocusNexa — Focus Better. Learn Smarter.</title>
+    <script>
+      // Apply saved theme before first paint to avoid a flash of the wrong theme
+      try {
+        var s = JSON.parse(localStorage.getItem('focusnexa_settings') || '{}');
+        var t = s.theme || 'system';
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t;
+        } else {
+          delete document.documentElement.dataset.theme;
+        }
+      } catch (e) {
+        delete document.documentElement.dataset.theme;
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

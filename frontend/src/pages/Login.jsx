@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
 import { LogoIcon, EyeIcon, EyeOffIcon, ClockIcon, TargetIcon, SparklesIcon } from '../components/Icons';
+import AuthBackground, { AuthQuotes } from '../components/AuthBackground';
+import ThemeToggle from '../components/ThemeToggle';
+import { authCardSpotlight } from '../utils/spotlight';
+import { resolveAuthRedirect } from '../utils/routes';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -13,11 +17,27 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pulse, setPulse] = useState(null);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pulseTimer = useRef(null);
+  const redirectTimer = useRef(null);
+
+  useEffect(() => () => {
+    clearTimeout(pulseTimer.current);
+    clearTimeout(redirectTimer.current);
+  }, []);
+
+  const flashPulse = (type, ms = 900) => {
+    setPulse({ type, ts: Date.now() });
+    clearTimeout(pulseTimer.current);
+    pulseTimer.current = setTimeout(() => setPulse(null), ms);
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    if (type !== 'checkbox') flashPulse('typing', 400);
     setFormData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
@@ -31,10 +51,16 @@ const Login = () => {
 
     try {
       const response = await authAPI.login(formData.email, formData.password);
-      login(response, response.token);
-      navigate('/dashboard');
+      setPulse({ type: 'success', ts: Date.now() });
+      // Set auth state and navigate in the same tick so the route tree never
+      // renders an authenticated user on a public path (avoids the 404 flash)
+      redirectTimer.current = setTimeout(() => {
+        login(response, response.token);
+        navigate(resolveAuthRedirect(location.state?.from), { replace: true });
+      }, 650);
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid email or password');
+      flashPulse('error', 1500);
     } finally {
       setLoading(false);
     }
@@ -42,6 +68,8 @@ const Login = () => {
 
   return (
     <div className="auth-page-modern">
+      <AuthBackground pulse={pulse} />
+      <ThemeToggle floating />
       <div className="auth-left">
         <div className="auth-left-inner">
           <div className="auth-brand-large">
@@ -52,10 +80,11 @@ const Login = () => {
           </div>
 
           <div className="auth-hero-copy">
-            <h2>Deep work, measured clearly.</h2>
+            <h2>Deep work, <span className="gradient-text">measured clearly.</span></h2>
             <p>
               Organize study topics, track focused sessions, and turn daily effort into measurable progress.
             </p>
+            <AuthQuotes />
           </div>
 
           <div className="auth-feature-list">
@@ -85,7 +114,7 @@ const Login = () => {
       </div>
 
       <div className="auth-right">
-        <div className="auth-container-modern">
+        <div className="auth-container-modern" onPointerMove={authCardSpotlight}>
           <div className="auth-mobile-brand">
             <LogoIcon size={24} />
             <span>FocusNexa</span>
@@ -153,15 +182,18 @@ const Login = () => {
                 />
                 <span>Keep me signed in</span>
               </label>
+              <Link to="/forgot-password" className="forgot-link">
+                Forgot password?
+              </Link>
             </div>
 
-            <button type="submit" className="btn btn-primary-modern btn-block-modern" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign In'}
+            <button
+              type="submit"
+              className={`btn btn-primary-modern btn-block-modern ${loading ? 'btn-loading' : ''}`}
+              disabled={loading}
+            >
+              {loading ? '' : 'Sign In'}
             </button>
-
-            <div className="auth-divider-modern">
-              <span>or</span>
-            </div>
 
             <div className="auth-footer-modern">
               <p>

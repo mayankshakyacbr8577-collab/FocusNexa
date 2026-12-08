@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
 import { LogoIcon, EyeIcon, EyeOffIcon, ChartIcon, CheckCircleIcon, SparklesIcon } from '../components/Icons';
+import AuthBackground, { AuthQuotes } from '../components/AuthBackground';
+import ThemeToggle from '../components/ThemeToggle';
+import { authCardSpotlight } from '../utils/spotlight';
+import { resolveAuthRedirect } from '../utils/routes';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -14,11 +18,27 @@ const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pulse, setPulse] = useState(null);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pulseTimer = useRef(null);
+  const redirectTimer = useRef(null);
+
+  useEffect(() => () => {
+    clearTimeout(pulseTimer.current);
+    clearTimeout(redirectTimer.current);
+  }, []);
+
+  const flashPulse = (type, ms = 900) => {
+    setPulse({ type, ts: Date.now() });
+    clearTimeout(pulseTimer.current);
+    pulseTimer.current = setTimeout(() => setPulse(null), ms);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    flashPulse('typing', 400);
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -31,11 +51,13 @@ const Register = () => {
 
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
+      flashPulse('error', 1500);
       return;
     }
 
     if (formData.password.length < 6) {
       setError('Password must be at least 6 characters');
+      flashPulse('error', 1500);
       return;
     }
 
@@ -47,10 +69,16 @@ const Register = () => {
         formData.email,
         formData.password
       );
-      login(response, response.token);
-      navigate('/dashboard');
+      setPulse({ type: 'success', ts: Date.now() });
+      // Set auth state and navigate in the same tick so the route tree never
+      // renders an authenticated user on a public path (avoids the 404 flash)
+      redirectTimer.current = setTimeout(() => {
+        login(response, response.token);
+        navigate(resolveAuthRedirect(location.state?.from), { replace: true });
+      }, 650);
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Please try again.');
+      flashPulse('error', 1500);
     } finally {
       setLoading(false);
     }
@@ -58,6 +86,8 @@ const Register = () => {
 
   return (
     <div className="auth-page-modern">
+      <AuthBackground pulse={pulse} />
+      <ThemeToggle floating />
       <div className="auth-left">
         <div className="auth-left-inner">
           <div className="auth-brand-large">
@@ -68,10 +98,11 @@ const Register = () => {
           </div>
 
           <div className="auth-hero-copy">
-            <h2>Build consistent study habits.</h2>
+            <h2>Build consistent habits, <span className="gradient-text">measured daily.</span></h2>
             <p>
               Set structured goals, track every focus block, and get weekly performance reports in one workspace.
             </p>
+            <AuthQuotes />
           </div>
 
           <div className="auth-feature-list">
@@ -101,7 +132,7 @@ const Register = () => {
       </div>
 
       <div className="auth-right">
-        <div className="auth-container-modern">
+        <div className="auth-container-modern" onPointerMove={authCardSpotlight}>
           <div className="auth-mobile-brand">
             <LogoIcon size={24} />
             <span>FocusNexa</span>
@@ -193,13 +224,13 @@ const Register = () => {
               />
             </div>
 
-            <button type="submit" className="btn btn-primary-modern btn-block-modern" disabled={loading}>
-              {loading ? 'Creating account...' : 'Create Account'}
+            <button
+              type="submit"
+              className={`btn btn-primary-modern btn-block-modern ${loading ? 'btn-loading' : ''}`}
+              disabled={loading}
+            >
+              {loading ? '' : 'Create Account'}
             </button>
-
-            <div className="auth-divider-modern">
-              <span>or</span>
-            </div>
 
             <div className="auth-footer-modern">
               <p>

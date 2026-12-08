@@ -6,9 +6,11 @@ import ChartCard from '../components/ChartCard';
 import ExtensionCTA from '../components/ExtensionCTA';
 import { ClockIcon, CalendarIcon, TargetIcon, CheckCircleIcon, FlameIcon, BookIcon } from '../components/Icons';
 import { analyticsAPI, sessionAPI, goalAPI } from '../services/api';
+import { useChartColors } from '../hooks/useChartColors';
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const chart = useChartColors();
   const [analytics, setAnalytics] = useState(null);
   const [recentSessions, setRecentSessions] = useState([]);
   const [todayGoals, setTodayGoals] = useState([]);
@@ -49,7 +51,8 @@ const Dashboard = () => {
     };
   }, []);
 
-  const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+  // Single-accent palette with tints — resolved from CSS vars, theme-aware
+  const ACCENT_TINTS = [chart['chart-1'], chart['chart-2'], chart['chart-3'], chart['chart-4']];
 
   if (loading) {
     return (
@@ -90,33 +93,57 @@ const Dashboard = () => {
             icon={<ClockIcon size={20} />}
             trend={analytics?.todayTrend}
             color="primary"
+            spark={analytics?.dailyStudyHours}
           />
           <StatCard
             title="Weekly Study"
             value={analytics?.weeklyStudyTime || '0h 0m'}
             icon={<CalendarIcon size={20} />}
             trend={analytics?.weeklyTrend}
-            color="success"
+            color="primary"
+            spark={analytics?.weeklyStudyHours}
           />
           <StatCard
             title="Sessions"
             value={analytics?.totalSessions || 0}
             icon={<TargetIcon size={20} />}
-            color="warning"
+            color="primary"
+            spark={analytics?.weeklyStudyHours}
           />
           <StatCard
             title="Goals"
             value={`${analytics?.goalCompletionPercentage || 0}%`}
-            subtitle="Completion"
             icon={<CheckCircleIcon size={20} />}
             color="success"
+            spark={analytics?.goalCompletion?.map((g) => g.completed)}
           />
           <StatCard
             title="Focus Score"
             value={`${analytics?.focusScore || 0}/100`}
             icon={<FlameIcon size={20} />}
             color="primary"
+            spark={analytics?.dailyStudyHours}
           />
+        </div>
+
+        <div className="focus-hero">
+          <div className="focus-hero-content">
+            <span className="focus-hero-eyebrow">Today&apos;s focus</span>
+            <h2 className="focus-hero-title">Ready to start a deep work session?</h2>
+            <p className="focus-hero-subtitle">
+              {todayGoals.length > 0
+                ? `${todayGoals.length} goal${todayGoals.length > 1 ? 's' : ''} active — keep the streak going.`
+                : 'Set a topic, start the timer, and let the data do the rest.'}
+            </p>
+          </div>
+          <div className="focus-hero-actions">
+            <button className="btn btn-primary btn-lg" onClick={() => navigate('/sessions')}>
+              Start Session
+            </button>
+            <Link to="/study-plan" className="btn btn-secondary btn-lg">
+              View Study Plan
+            </Link>
+          </div>
         </div>
 
         <div className="dashboard-charts-modern">
@@ -126,22 +153,27 @@ const Dashboard = () => {
                 <AreaChart data={analytics?.weeklyStudyHours?.map((h, i) => ({ name: `Week ${i + 1}`, hours: h })) || []}>
                   <defs>
                     <linearGradient id="colorHours" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.8}/>
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                      <stop offset="5%" stopColor={chart['chart-1']} stopOpacity={0.35}/>
+                      <stop offset="95%" stopColor={chart['chart-1']} stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} />
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                      borderRadius: '8px',
-                      border: 'none',
-                      boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart['chart-grid']} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: chart['chart-text'], fontSize: 12 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: chart['chart-text'], fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--glass-2)',
+                      backdropFilter: 'blur(16px) saturate(150%)',
+                      WebkitBackdropFilter: 'blur(16px) saturate(150%)',
+                      borderRadius: '12px',
+                      border: '1px solid var(--glass-border-strong)',
+                      boxShadow: 'var(--shadow-lg)',
+                      color: 'var(--text-primary)',
                     }}
+                    itemStyle={{ color: 'var(--text-secondary)' }}
+                    labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
                   />
-                  <Area type="monotone" dataKey="hours" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#colorHours)" />
+                  <Area type="monotone" dataKey="hours" stroke={chart['chart-1']} strokeWidth={2} fillOpacity={1} fill="url(#colorHours)" />
                 </AreaChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -158,11 +190,11 @@ const Dashboard = () => {
                     labelLine={false}
                     label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                     outerRadius={90}
-                    fill="#8884d8"
+                    fill={chart['chart-1']}
                     dataKey="value"
                   >
                     {(analytics?.topicDistribution || []).map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={ACCENT_TINTS[index % ACCENT_TINTS.length]} />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -175,11 +207,11 @@ const Dashboard = () => {
             <ChartCard title="Daily Study Hours">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={analytics?.dailyStudyHours?.map((h, i) => ({ name: `Day ${i + 1}`, hours: h })) || []}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart['chart-grid']} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: chart['chart-text'], fontSize: 12 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: chart['chart-text'], fontSize: 12 }} />
                   <Tooltip />
-                  <Bar dataKey="hours" fill="#6366f1" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="hours" fill={chart['chart-1']} radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -189,13 +221,13 @@ const Dashboard = () => {
             <ChartCard title="Goal Completion">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={analytics?.goalCompletion || []}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart['chart-grid']} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: chart['chart-text'], fontSize: 12 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: chart['chart-text'], fontSize: 12 }} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="completed" fill="#10b981" name="Completed" radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="total" fill="#e2e8f0" name="Total" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="completed" fill={chart['chart-success']} name="Completed" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" fill={chart['chart-4']} name="Total" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -270,12 +302,6 @@ const Dashboard = () => {
             </div>
           </div>
 
-          <div className="dashboard-section-modern">
-            <div className="section-header-modern">
-              <h2 className="section-title-modern">Productivity Boost</h2>
-            </div>
-            <ExtensionCTA variant="card" />
-          </div>
         </div>
       </div>
     </div>

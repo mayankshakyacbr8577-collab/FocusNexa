@@ -3,9 +3,16 @@ import { PuzzleIcon } from './Icons';
 
 const ExtensionCTA = ({ variant = 'card', compact = false }) => {
   const [showModal, setShowModal] = useState(false);
+  const [dismissed, setDismissed] = useState(
+    () => localStorage.getItem('focusnexa_extension_dismissed') === '1'
+  );
 
   const openDownloadModal = () => setShowModal(true);
   const closeDownloadModal = () => setShowModal(false);
+  const dismissBanner = () => {
+    localStorage.setItem('focusnexa_extension_dismissed', '1');
+    setDismissed(true);
+  };
 
   const renderModal = () => {
     if (!showModal) return null;
@@ -59,6 +66,7 @@ const ExtensionCTA = ({ variant = 'card', compact = false }) => {
   };
 
   if (variant === 'banner') {
+    if (dismissed) return null;
     return (
       <>
         <div className="extension-cta-banner">
@@ -67,23 +75,29 @@ const ExtensionCTA = ({ variant = 'card', compact = false }) => {
             <div>
               <div className="extension-cta-banner-title">
                 FocusNexa Chrome Extension
-                <span className="extension-cta-badge extension-badge-ready">Extension</span>
               </div>
               <p className="extension-cta-banner-text">
                 Block distractions while studying and sync your browser sessions directly with your dashboard.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary extension-download-btn"
-            onClick={openDownloadModal}
-          >
-            <span>Download Chrome Extension</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-            </svg>
-          </button>
+          <div className="extension-cta-banner-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm extension-download-btn"
+              onClick={openDownloadModal}
+            >
+              <span>Learn more</span>
+            </button>
+            <button
+              type="button"
+              className="extension-banner-close"
+              onClick={dismissBanner}
+              aria-label="Dismiss extension banner"
+            >
+              ✕
+            </button>
+          </div>
         </div>
         {renderModal()}
       </>

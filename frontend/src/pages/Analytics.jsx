@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import ChartCard from '../components/ChartCard';
 import { analyticsAPI } from '../services/api';
+import { useChartColors } from '../hooks/useChartColors';
 
 const Analytics = () => {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const chart = useChartColors();
 
   useEffect(() => {
     let isMounted = true;
@@ -31,7 +33,8 @@ const Analytics = () => {
     };
   }, []);
 
-  const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444'];
+  // Single-accent tints for multi-series charts — theme-aware via CSS vars
+  const ACCENT_TINTS = [chart['chart-1'], chart['chart-2'], chart['chart-3'], chart['chart-4']];
 
   if (loading) {
     return <div className="loading-container"><div className="spinner" /><p>Loading analytics...</p></div>;
@@ -77,11 +80,11 @@ const Analytics = () => {
             <ChartCard title="Daily Study Hours (Last 7 Days)">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={analytics?.dailyStudyHours?.map((h, i) => ({ name: `Day ${i + 1}`, hours: h })) || []}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chart['chart-grid']} />
+                  <XAxis dataKey="name" tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
+                  <YAxis tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
                   <Tooltip />
-                  <Bar dataKey="hours" fill="#6366f1" />
+                  <Bar dataKey="hours" fill={chart['chart-1']} radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -91,12 +94,12 @@ const Analytics = () => {
             <ChartCard title="Weekly Study Hours">
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={analytics?.weeklyStudyHours?.map((h, i) => ({ name: `Week ${i + 1}`, hours: h })) || []}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chart['chart-grid']} />
+                  <XAxis dataKey="name" tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
+                  <YAxis tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="hours" stroke="#6366f1" strokeWidth={2} />
+                  <Line type="monotone" dataKey="hours" stroke={chart['chart-1']} strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -106,11 +109,11 @@ const Analytics = () => {
             <ChartCard title="Monthly Study Hours">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={analytics?.monthlyStudyHours?.map((h, i) => ({ name: `Month ${i + 1}`, hours: h })) || []}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chart['chart-grid']} />
+                  <XAxis dataKey="name" tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
+                  <YAxis tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
                   <Tooltip />
-                  <Bar dataKey="hours" fill="#10b981" />
+                  <Bar dataKey="hours" fill={chart['chart-2']} radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -127,11 +130,11 @@ const Analytics = () => {
                     labelLine={false}
                     label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                     outerRadius={80}
-                    fill="#8884d8"
+                    fill={chart['chart-1']}
                     dataKey="value"
                   >
                     {(analytics?.topicDistribution || []).map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={ACCENT_TINTS[index % ACCENT_TINTS.length]} />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -144,13 +147,13 @@ const Analytics = () => {
             <ChartCard title="Goal Completion Over Time">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={analytics?.goalCompletion || []}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chart['chart-grid']} />
+                  <XAxis dataKey="name" tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
+                  <YAxis tick={{ fill: chart['chart-text'], fontSize: 12 }} stroke={chart['chart-grid']} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="completed" fill="#10b981" name="Completed" />
-                  <Bar dataKey="total" fill="#e2e8f0" name="Total" />
+                  <Bar dataKey="completed" fill={chart['chart-success']} name="Completed" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" fill={chart['chart-4']} name="Total" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>

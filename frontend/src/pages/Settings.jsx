@@ -1,27 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { applyTheme, getThemePreference, setThemePreference, THEME_EVENT } from '../utils/theme';
+
+const loadSavedSettings = () => {
+  try {
+    return { ...{
+      theme: 'system',
+      notifications: true,
+      emailNotifications: true,
+      studyReminders: true,
+      weeklyReports: true,
+      autoStartTimer: false,
+      soundEnabled: true,
+    }, ...JSON.parse(localStorage.getItem('focusnexa_settings') || '{}') };
+  } catch {
+    return {
+      theme: 'system',
+      notifications: true,
+      emailNotifications: true,
+      studyReminders: true,
+      weeklyReports: true,
+      autoStartTimer: false,
+      soundEnabled: true,
+    };
+  }
+};
 
 const Settings = () => {
-  const [settings, setSettings] = useState({
-    theme: 'light',
-    notifications: true,
-    emailNotifications: true,
-    studyReminders: true,
-    weeklyReports: true,
-    autoStartTimer: false,
-    soundEnabled: true,
-  });
+  const [settings, setSettings] = useState(loadSavedSettings);
   const [message, setMessage] = useState('');
+
+  // Keep the select in sync when the theme is changed via ThemeToggle
+  useEffect(() => {
+    const sync = () => setSettings((prev) => ({ ...prev, theme: getThemePreference() }));
+    window.addEventListener(THEME_EVENT, sync);
+    return () => window.removeEventListener(THEME_EVENT, sync);
+  }, []);
 
   const handleChange = (e) => {
     const { name, type, checked, value } = e.target;
-    setSettings((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
+    const nextValue = type === 'checkbox' ? checked : value;
+    setSettings((prev) => ({ ...prev, [name]: nextValue }));
+    if (name === 'theme') {
+      setThemePreference(value);
+    }
   };
 
   const handleSave = () => {
-    localStorage.setItem('focusnexa_settings', JSON.stringify(settings));
+    // Preserve the live theme preference so an external ThemeToggle change
+    // is not overwritten by a stale select value
+    localStorage.setItem('focusnexa_settings', JSON.stringify({ ...settings, theme: getThemePreference() }));
+    applyTheme(getThemePreference());
+    window.dispatchEvent(new CustomEvent(THEME_EVENT));
     setMessage('Settings saved successfully!');
     setTimeout(() => setMessage(''), 3000);
   };

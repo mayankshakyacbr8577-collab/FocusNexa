@@ -24,8 +24,13 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const requestUrl = error.config?.url || '';
-    const isAuthRequest = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
-    if (error.response?.status === 401 && !isAuthRequest) {
+    const isPublicAuthRequest = [
+      '/auth/login',
+      '/auth/register',
+      '/auth/forgot-password',
+      '/auth/reset-password',
+    ].some((path) => requestUrl.includes(path));
+    if (error.response?.status === 401 && !isPublicAuthRequest) {
       localStorage.removeItem('focusnexa_token');
       localStorage.removeItem('focusnexa_user');
       if (window.location.pathname !== '/login') {
@@ -45,6 +50,16 @@ export const authAPI = {
 
   register: async (name, email, password) => {
     const response = await api.post('/auth/register', { name, email, password });
+    return response.data;
+  },
+
+  forgotPassword: async (email) => {
+    const response = await api.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  resetPassword: async (token, password) => {
+    const response = await api.put(`/auth/reset-password/${token}`, { password });
     return response.data;
   },
 
